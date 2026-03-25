@@ -1,73 +1,112 @@
 #include "Player.h"
-#include "globals.h"
-#include "Input.h"
 #include "DxLib.h"
+#include "globals.h"
 
-Player::Player() {
+Player::Player()
+{
     x = WIN_WIDTH / 2;
-    y = WIN_HEIGHT - 50;
-    width = 32;
-    height = 32;
-    speed = 300.0f;
+    y = WIN_HEIGHT - 80;
+
+    width = 48;
+    height = 48;
+
     life = 3;
+
     invincible = false;
     invincibleTime = 0;
-    shotNum = 1;
+
+    imageHandle = LoadGraph("Assets/Player.png");
 }
 
-void Player::Update(bool canShoot) {
-    float dt = gDeltaTime;
+Player::~Player()
+{
+    DeleteGraph(imageHandle);
+}
 
-    // â°à⁄ìÆÅiâüÇµÇ¡ÇœÇ»ÇµÅj
-    if (Input::IsKeepKeyDown(KEY_INPUT_LEFT)) x -= speed * dt;
-    if (Input::IsKeepKeyDown(KEY_INPUT_RIGHT)) x += speed * dt;
+void Player::Update(bool canShoot)
+{
+    float speed = 5.0f;
 
+    if (CheckHitKey(KEY_INPUT_LEFT))  x -= speed;
+    if (CheckHitKey(KEY_INPUT_RIGHT)) x += speed;
+    if (CheckHitKey(KEY_INPUT_UP))    y -= speed;
+    if (CheckHitKey(KEY_INPUT_DOWN))  y += speed;
+
+    // âÊñ ì‡êßå¿
     if (x < 0) x = 0;
     if (x + width > WIN_WIDTH) x = WIN_WIDTH - width;
+    if (y < 0) y = 0;
+    if (y + height > WIN_HEIGHT) y = WIN_HEIGHT - height;
 
-    // íeçXêV
-    for (auto& b : bullets) {
+    // ==========================
+    // íeî≠éÀÅiä‘äuÇçLÇ∞ÇΩî≈Åj
+    // ==========================
+
+    static int shotTimer = 0;   // Å© ÉçÅ[ÉJÉãstaticÇ»ÇÃÇ≈íËã`í«â¡Ç»Çµ
+    shotTimer++;
+
+    if (canShoot && CheckHitKey(KEY_INPUT_Z) && shotTimer >= 15)
+    {
+        shotTimer = 0;
+
+        Bullet b;
+        b.x = x + width / 2;
+        b.y = y;
+        b.speed = -8.0f;
+        b.active = true;
+        bullets.push_back(b);
+    }
+
+    // íeà⁄ìÆ
+    for (auto& b : bullets)
+    {
         if (!b.active) continue;
-        b.y -= b.speed * dt;
-        if (b.y < 0) b.active = false;
+
+        b.y += b.speed;
+
+        if (b.y < 0)
+            b.active = false;
     }
 
-    // íeî≠éÀÅiâüÇµÇ¡ÇœÇ»ÇµòAéÀÅj
-    static float shotTimer = 0;
-    shotTimer -= dt;
-    if (canShoot && Input::IsKeepKeyDown(KEY_INPUT_Z) && shotTimer <= 0) {
-        for (int i = 0;i < shotNum;i++) {
-            Bullet b;
-            b.x = x + width / 2 - 5 + (i - (shotNum - 1) / 2) * 10;
-            b.y = y;
-            b.active = true;
-            b.speed = 400.0f;
-            bullets.push_back(b);
+    // ñ≥ìGéûä‘
+    if (invincible)
+    {
+        invincibleTime -= gDeltaTime;
+        if (invincibleTime <= 0)
+        {
+            invincible = false;
         }
-        shotTimer = 0.2f;
-    }
-
-    // ñ≥ìG
-    if (invincible) {
-        invincibleTime -= dt;
-        if (invincibleTime <= 0) invincible = false;
     }
 }
 
-void Player::Draw() {
-    int color = invincible ? GetColor(255, 255, 255) : GetColor(0, 0, 255);
-    DrawBox((int)x, (int)y, (int)(x + width), (int)(y + height), color, TRUE);
+void Player::Draw()
+{
+    if (invincible)
+    {
+        if ((int)(invincibleTime * 10) % 2 == 0)
+            DrawGraph((int)x, (int)y, imageHandle, TRUE);
+    }
+    else
+    {
+        DrawGraph((int)x, (int)y, imageHandle, TRUE);
+    }
 
-    for (auto& b : bullets) {
+    // ÉvÉåÉCÉÑÅ[íe
+    for (auto& b : bullets)
+    {
         if (b.active)
-            DrawBox((int)b.x, (int)b.y, (int)(b.x + 10), (int)(b.y + 10), GetColor(0, 255, 255), TRUE);
+        {
+            DrawCircle((int)b.x, (int)b.y, 4,
+                GetColor(0, 255, 255), TRUE);
+        }
     }
 }
 
-void Player::TakeDamage() {
-    if (!invincible) {
-        life--;
-        invincible = true;
-        invincibleTime = 1.0f;
-    }
+void Player::TakeDamage()
+{
+    if (invincible) return;
+
+    life--;
+    invincible = true;
+    invincibleTime = 1.5f;
 }

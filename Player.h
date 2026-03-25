@@ -1,24 +1,32 @@
 #pragma once
 #include <vector>
 
-class Player {
+struct Bullet
+{
+    float x, y;
+    float speed;
+    bool active;
+};
+
+class Player
+{
 public:
-    struct Bullet {
-        float x, y;
-        float speed;
-        bool active;
-    };
+    float x, y;
+    float width, height;
+
+    int life;
+
+    bool invincible;
+    float invincibleTime;
+
+    int imageHandle;   // Åöí«â¡
+
+    std::vector<Bullet> bullets;
 
     Player();
+    ~Player();
+
     void Update(bool canShoot);
     void Draw();
     void TakeDamage();
-
-    float x, y, width, height;
-    float speed;
-    int life;
-    bool invincible;
-    float invincibleTime;
-    int shotNum;
-    std::vector<Bullet> bullets;
 };

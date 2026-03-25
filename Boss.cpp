@@ -17,7 +17,6 @@ Boss::Boss(float _x, float _y, int _level, int _hp)
     moveDir = 1.0f;
     shotTimer = 0;
 
-    // レベルごとに画像読み込み
     if (level == 1)
         imageHandle = LoadGraph("Assets/Boss1.png");
     else if (level == 2)
@@ -51,8 +50,10 @@ void Boss::Update()
     }
 
     // =========================
-    // 弾発射ロジック（難易度分離）
+    // 第二形態判定（HP半分以下）
     // =========================
+    bool secondPhase = (currentHP <= maxHP / 2);
+
     shotTimer++;
 
     int interval;
@@ -61,21 +62,43 @@ void Boss::Update()
 
     if (level == 1)
     {
-        interval = 60;       // 遅い
-        bulletCount = 6;     // 少ない
-        speed = 3.0f;        // 遅い
+        interval = 60;
+        bulletCount = 6;
+        speed = 3.0f;
     }
     else if (level == 2)
     {
-        interval = 35;
-        bulletCount = 12;
-        speed = 4.5f;
+        if (!secondPhase)
+        {
+            // 第一形態（やさしめ）
+            interval = 55;
+            bulletCount = 8;
+            speed = 3.5f;
+        }
+        else
+        {
+            // 第二形態（今の強さ）
+            interval = 35;
+            bulletCount = 12;
+            speed = 4.5f;
+        }
     }
     else // level 3
     {
-        interval = 20;       // 速い
-        bulletCount = 18;    // 多い
-        speed = 6.0f;        // 速い
+        if (!secondPhase)
+        {
+            // 第一形態（少し抑えめ）
+            interval = 40;
+            bulletCount = 12;
+            speed = 4.5f;
+        }
+        else
+        {
+            // 第二形態（今の強さ）
+            interval = 20;
+            bulletCount = 18;
+            speed = 6.0f;
+        }
     }
 
     if (shotTimer >= interval)
@@ -117,10 +140,8 @@ void Boss::Update()
 
 void Boss::Draw()
 {
-    // ボス画像
     DrawGraph((int)x, (int)y, imageHandle, TRUE);
 
-    // 弾（黄色）
     for (auto& b : bullets)
     {
         if (b.active)
